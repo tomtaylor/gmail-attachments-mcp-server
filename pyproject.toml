@@ -29,3 +29,7 @@ dev = [
     "pytest>=9.2.0",
     "reportlab>=5.2.0",
 ]
+
+[tool.uv]
+# Makes `uvx --from <this folder>` notice code changes, not just this file's.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*.py" }]

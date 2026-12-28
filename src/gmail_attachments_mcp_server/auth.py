@@ -24,6 +24,10 @@ class AuthError(AgentError):
     """A sign-in problem. The message is safe to show to the agent."""
 
 
+class ClientSecretsError(ValueError):
+    """The OAuth client file can't be used."""
+
+
 def default_config_dir(env: Mapping[str, str]) -> Path:
     base = env.get("XDG_CONFIG_HOME")
     root = Path(base) if base else Path.home() / ".config"
@@ -66,7 +70,15 @@ def load_credentials(config_dir: Path) -> Credentials:
 
 def sign_in(client_secrets: Path, config_dir: Path) -> str:
     """Sign in through the browser and return the account's address."""
-    flow = InstalledAppFlow.from_client_secrets_file(str(client_secrets), [SCOPE])
+    try:
+        info = json.loads(client_secrets.read_text())
+        if "installed" not in info:
+            raise ValueError("not a Desktop client")
+        flow = InstalledAppFlow.from_client_config(info, [SCOPE])
+    except (OSError, ValueError, TypeError) as error:
+        raise ClientSecretsError(
+            f"{client_secrets} isn't a usable Desktop OAuth client file: {error}"
+        ) from None
     credentials = flow.run_local_server(
         port=0,
         authorization_prompt_message="Sign in with your browser. If it doesn't open, go to:\n{url}",
