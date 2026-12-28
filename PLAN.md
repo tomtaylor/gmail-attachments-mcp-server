@@ -15,9 +15,9 @@ Google's server (`https://gmailmcp.googleapis.com/mcp/v1`) has 30 tools and none
 
 We take `id` and `partId` from that output and call the Gmail REST API with them.
 
-**Assumption to test first:** Google's docs don't say that these IDs are the same as the Gmail REST API's. I expect they are, but the design depends on it, so step 1 checks it against a real mailbox.
+**The IDs match.** Google's docs don't say that these IDs are the same as the Gmail REST API's, so step 1 checked six real messages. Message, thread and part IDs matched in all six.
 
-**Why `partId` and not the attachment ID:** the REST docs call `partId` "the immutable ID of the message part" and promise nothing similar for attachment IDs. Attachment IDs are also long, so agents can miscopy them. We look up a current attachment ID on each call.
+**Why `partId` and not the attachment ID:** attachment IDs differ between the two services, and even between two identical REST requests. `partId` is documented as immutable. We look up a current attachment ID on each call.
 
 ## Tools
 
@@ -100,7 +100,7 @@ Google's MCP server is authorised by the MCP client, and we can't reuse that tok
 - **Storage:** `~/.config/gmail-attachments-mcp-server/`, readable only by the user. The server refuses to start if this is inside the download directory, which the agent can read.
 - **Same account:** message IDs only work in their own mailbox. `auth` prints the account that was authorised, and "not found" errors mention a possible account mismatch.
 
-**Token expiry:** if the Google Cloud app is "External" and in "Testing", refresh tokens expire after 7 days. The README will explain the alternatives: "Internal" for Workspace accounts, or moving the app to production. `gmail.readonly` is a restricted scope, so I need to confirm what Google requires for a personal app in production before documenting that route.
+**Token expiry:** if the Google Cloud app is "External" and in "Testing", refresh tokens expire after 7 days. Google's "Personal" project type avoids this and needs no verification, so the README recommends it. It has to be chosen when the project is created. "Internal" also works for Workspace accounts.
 
 ## Running it
 
@@ -176,6 +176,8 @@ If anything else turns out to be impractical to test first, I'll say so at the t
 
 ## Steps
 
+Steps 1 to 6 are done. Step 7 needs Google's official server connected to Claude Code. No attached emails (`message/rfc822`) turned up in the test mailbox, so those are still unchecked against real mail.
+
 1. **Prove the IDs match.** Set up OAuth, then fetch one message with the official server and the REST API and compare message and part IDs. Stop and rethink if they differ.
 2. **Project skeleton and `auth`.** Set up pytest first. Test: missing, expired and revoked tokens, file permissions, and refusing a config directory inside the download directory. Check it runs through `uvx --from .`.
 3. **Gmail access and `list_attachments`.** Test: nested parts, inline data, unpadded base64url, invalid IDs, and messages that aren't found.
@@ -196,6 +198,7 @@ If anything else turns out to be impractical to test first, I'll say so at the t
 - [Gmail MCP server setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) and [tool reference](https://developers.google.com/workspace/gmail/api/reference/mcp)
 - [Gmail API messages](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages) and [attachments.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages.attachments/get)
 - [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) and [OAuth token expiry](https://developers.google.com/identity/protocols/oauth2)
+- [Personal, Internal and External projects](https://support.google.com/cloud/answer/15549945)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [gmail-attachments-mcp on PyPI](https://pypi.org/project/gmail-attachments-mcp/)
 - [pypdf](https://pypi.org/project/pypdf/) and [python-docx](https://pypi.org/project/python-docx/)
