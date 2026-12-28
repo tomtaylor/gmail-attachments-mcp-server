@@ -28,6 +28,15 @@ def test_pdf_text_is_split_by_page():
     )
 
 
+def test_pdf_lines_lose_trailing_padding():
+    assert document_text(samples.pdf("Padded      ", "End"), "pdf") == (
+        "--- Page 1 ---\nPadded\n\n--- Page 2 ---\nEnd"
+    )
+    assert document_text(samples.pdf_lines("One     ", "Two"), "pdf") == (
+        "--- Page 1 ---\nOne\nTwo"
+    )
+
+
 def test_a_page_without_text_is_pointed_out():
     assert "--- Page 2 ---\n[No extractable text]" in document_text(
         samples.pdf("First", ""), "pdf"

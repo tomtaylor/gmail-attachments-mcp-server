@@ -21,6 +21,16 @@ def pdf(*pages: str) -> bytes:
     return buffer.getvalue()
 
 
+def pdf_lines(*lines: str) -> bytes:
+    """A one-page PDF with several lines of text."""
+    buffer = io.BytesIO()
+    drawing = canvas.Canvas(buffer)
+    for number, text in enumerate(lines):
+        drawing.drawString(72, 700 - 20 * number, text)
+    drawing.save()
+    return buffer.getvalue()
+
+
 def encrypted_pdf(text: str, user_password: str) -> bytes:
     writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf(text))))
     writer.encrypt(user_password, "owner-password", algorithm="AES-256")

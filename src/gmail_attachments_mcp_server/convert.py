@@ -71,7 +71,7 @@ def _pdf_text(data: bytes) -> str:
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted and not reader.decrypt(""):
         raise ConversionError("The PDF needs a password")
-    pages = [page.extract_text().strip() for page in reader.pages]
+    pages = [_trim_lines(page.extract_text()) for page in reader.pages]
     if not any(pages):
         raise ConversionError(
             "The PDF has no extractable text. It may be a scanned document"
@@ -80,6 +80,10 @@ def _pdf_text(data: bytes) -> str:
         f"--- Page {number} ---\n{text or '[No extractable text]'}"
         for number, text in enumerate(pages, start=1)
     )
+
+
+def _trim_lines(text: str) -> str:
+    return "\n".join(line.rstrip() for line in text.splitlines()).strip()
 
 
 def _docx_text(data: bytes) -> str:
