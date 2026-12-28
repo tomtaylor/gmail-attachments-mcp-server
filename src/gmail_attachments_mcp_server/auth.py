@@ -3,17 +3,22 @@
 import json
 import os
 import secrets
-from collections.abc import Mapping
+import webbrowser
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
+from oauthlib.oauth2 import MismatchingStateError, OAuth2Error
 
 from .errors import AgentError
 
 SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
 PROFILE_URL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
+# Desktop clients may use any port. Nothing listens on this one.
+ELSEWHERE_REDIRECT = "http://127.0.0.1:58627/"
 SIGN_IN_HELP = (
     "Ask the user to run this in their own terminal: "
     "gmail-attachments-mcp-server auth --client-secrets <file>"
@@ -68,8 +73,17 @@ def load_credentials(config_dir: Path) -> Credentials:
         raise AuthError(f"The saved Gmail sign-in is damaged. {SIGN_IN_HELP}") from None
 
 
-def sign_in(client_secrets: Path, config_dir: Path) -> str:
-    """Sign in through the browser and return the account's address."""
+def sign_in(
+    client_secrets: Path,
+    config_dir: Path,
+    use_browser: bool = True,
+    ask: Callable[[str], str] = input,
+) -> str:
+    """Sign in to Google and return the account's address.
+
+    Without a browser on this machine, the user opens a link on another one and
+    pastes back the address it ends up at. `ask` prompts for that.
+    """
     try:
         info = json.loads(client_secrets.read_text())
         if "installed" not in info:
@@ -79,11 +93,25 @@ def sign_in(client_secrets: Path, config_dir: Path) -> str:
         raise ClientSecretsError(
             f"{client_secrets} isn't a usable Desktop OAuth client file: {error}"
         ) from None
-    credentials = flow.run_local_server(
-        port=0,
-        authorization_prompt_message="Sign in with your browser. If it doesn't open, go to:\n{url}",
-        success_message="Signed in. You can close this window.",
-    )
+    try:
+        if use_browser and _has_browser():
+            flow.run_local_server(
+                port=0,
+                authorization_prompt_message="Sign in with your browser. If it "
+                "doesn't open, press Ctrl-C and use --no-browser, or go to:\n{url}",
+                success_message="Signed in. You can close this window.",
+            )
+        else:
+            _sign_in_elsewhere(flow, ask)
+    except MismatchingStateError:
+        raise AuthError(
+            "That address belongs to a different sign-in. Run this again and use "
+            "the new link"
+        ) from None
+    except OAuth2Error as error:
+        raise AuthError(f"Google didn't complete the sign-in: {error}") from None
+
+    credentials = flow.credentials
     response = AuthorizedSession(credentials).get(PROFILE_URL, timeout=30)
     if not response.ok:
         message = response.json().get("error", {}).get("message", response.reason)
@@ -91,3 +119,40 @@ def sign_in(client_secrets: Path, config_dir: Path) -> str:
     account = response.json()["emailAddress"]
     save_credentials(config_dir, credentials.with_account(account))
     return account
+
+
+def _has_browser() -> bool:
+    try:
+        webbrowser.get()
+    except webbrowser.Error:
+        return False
+    return True
+
+
+def _sign_in_elsewhere(flow: InstalledAppFlow, ask: Callable[[str], str]) -> None:
+    """Sign in using a browser on another machine.
+
+    Google has withdrawn its copy-a-code page, and its flow for devices without
+    a browser doesn't allow Gmail access. So this sends the browser to a local
+    address where nothing is listening. The page fails to load, but its address
+    contains the code we need.
+    """
+    flow.redirect_uri = ELSEWHERE_REDIRECT
+    url, _ = flow.authorization_url()
+    print(
+        f"1. Open this link in a browser on any computer:\n\n{url}\n\n"
+        "2. Approve access. You'll then reach a page that fails to load, which is\n"
+        f"   expected. Its address starts with {ELSEWHERE_REDIRECT}\n"
+        "3. Copy that page's whole address and paste it here.\n"
+    )
+    while True:
+        try:
+            address = ask("Address: ").strip().strip("'\"")
+        except EOFError:
+            raise AuthError("Sign-in cancelled") from None
+        query = parse_qs(urlsplit(address).query)
+        if address.startswith(ELSEWHERE_REDIRECT) and ("code" in query or "error" in query):
+            break
+        print(f"That isn't it. The address should start with {ELSEWHERE_REDIRECT}?")
+    # oauthlib insists on https, though this address never leaves the machine.
+    flow.fetch_token(authorization_response=address.replace("http:", "https:", 1))

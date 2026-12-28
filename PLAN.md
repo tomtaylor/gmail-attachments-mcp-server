@@ -97,6 +97,7 @@ Google's MCP server is authorised by the MCP client, and we can't reuse that tok
 - **Scope:** `gmail.readonly` only.
 - **Client:** the user creates a Desktop OAuth client. It can live in the same Google Cloud project as the official server's client, with the Gmail API enabled.
 - **Sign-in:** `gmail-attachments-mcp-server auth --client-secrets <file>` opens the browser once. The server never opens a browser itself. If it has no valid token, its tools return an error giving the command to run.
+- **Without a browser:** `auth --no-browser` prints a link to open on another computer, then asks for the address the browser ends up at. Google's device-code flow doesn't allow Gmail scopes, and its copy-a-code page has been withdrawn. This is also used automatically if no browser is found.
 - **Storage:** `~/.config/gmail-attachments-mcp-server/`, readable only by the user. The server refuses to start if this is inside the download directory, which the agent can read.
 - **Same account:** message IDs only work in their own mailbox. `auth` prints the account that was authorised, and "not found" errors mention a possible account mismatch.
 

@@ -77,7 +77,8 @@ def test_config_inside_downloads_is_refused(capsys, tmp_path):
 def test_auth_signs_in_and_names_the_account(monkeypatch, capsys, before):
     calls = []
 
-    def sign_in(client_secrets, config_dir):
+    def sign_in(client_secrets, config_dir, use_browser):
+        assert use_browser
         calls.append((client_secrets, config_dir))
         return "me@example.com"
 
@@ -89,6 +90,17 @@ def test_auth_signs_in_and_names_the_account(monkeypatch, capsys, before):
 
     assert calls == [(Path("/secrets.json"), Path("/config"))]
     assert "me@example.com" in capsys.readouterr().out
+
+
+def test_auth_can_be_told_not_to_use_a_browser(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        cli.auth, "sign_in", lambda *args, use_browser: calls.append(use_browser)
+    )
+
+    cli.main(["auth", "--client-secrets", "/secrets.json", "--no-browser"], {})
+
+    assert calls == [False]
 
 
 @pytest.mark.parametrize("content", [None, "not json", '{"web": {}}'])

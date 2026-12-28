@@ -43,6 +43,21 @@ uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-a
 
 Use the same Gmail account as Google's MCP server, because message IDs only work in their own mailbox. You can delete the JSON file afterwards, but you'll need it, or a new one, to sign in again.
 
+#### On a remote server or without a browser
+
+Copy the JSON file to the server, for example with `scp`, and add `--no-browser`:
+
+```sh
+uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-attachments-mcp-server \
+  auth --client-secrets ~/client_secret.json --no-browser
+```
+
+1. Open the link it prints in a browser on any computer, and approve access.
+2. You'll reach a page that fails to load. That's expected.
+3. Copy that page's whole address and paste it back into the terminal.
+
+The address contains a short-lived, single-use code, so don't share it.
+
 ### 3. Add it to your MCP client
 
 For Claude Code:

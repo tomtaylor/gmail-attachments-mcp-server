@@ -42,6 +42,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="JSON file for a Desktop OAuth client, from the Google Cloud console",
     )
+    auth_parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="sign in using a browser on another computer, for example over SSH",
+    )
     # Accepted after `auth` too. Without SUPPRESS, leaving it out here would
     # overwrite a value given before `auth`.
     auth_parser.add_argument(
@@ -59,7 +64,9 @@ def main(
     config_dir = Path(config).expanduser() if config else auth.default_config_dir(env)
 
     if args.command == "auth":
-        _sign_in(parser, args.client_secrets.expanduser(), config_dir)
+        _sign_in(
+            parser, args.client_secrets.expanduser(), config_dir, not args.no_browser
+        )
         return
 
     download = args.download_dir or env.get("GMAIL_ATTACHMENTS_DOWNLOAD_DIR")
@@ -81,10 +88,13 @@ def run_server(download_dir: Path, agent_dir: str | None, config_dir: Path) -> N
 
 
 def _sign_in(
-    parser: argparse.ArgumentParser, client_secrets: Path, config_dir: Path
+    parser: argparse.ArgumentParser,
+    client_secrets: Path,
+    config_dir: Path,
+    use_browser: bool,
 ) -> None:
     try:
-        account = auth.sign_in(client_secrets, config_dir)
+        account = auth.sign_in(client_secrets, config_dir, use_browser=use_browser)
     except auth.ClientSecretsError as error:
         parser.error(str(error))
     except auth.AuthError as error:
