@@ -14,6 +14,8 @@ import zipfile
 from collections.abc import Iterator
 from typing import Literal
 
+from .errors import AgentError
+
 Kind = Literal["pdf", "docx"]
 
 TIMEOUT_SECONDS = 30
@@ -23,7 +25,7 @@ MAX_UNZIPPED_BYTES = 100 * 1024 * 1024
 logger = logging.getLogger(__name__)
 
 
-class ConversionError(Exception):
+class ConversionError(AgentError):
     """A failure to convert. The message is safe to show to the agent."""
 
 

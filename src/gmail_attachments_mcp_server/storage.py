@@ -9,6 +9,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
+from .errors import AgentError
+
 logger = logging.getLogger(__name__)
 
 # Most filesystems allow 255 bytes. This leaves room for the part ID prefix.
@@ -36,7 +38,7 @@ def _shorten(name: str) -> str:
     return stem.encode()[:room].decode(errors="ignore") + extension
 
 
-class StorageError(Exception):
+class StorageError(AgentError):
     """A failure to save. The message is safe to show to the agent."""
 
 
