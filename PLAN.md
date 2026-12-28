@@ -51,8 +51,9 @@ PyMuPDF is the main PDF alternative, but it's AGPL or commercial, which would co
 - **Scanned PDFs:** if there's no extractable text, the result says so instead of returning nothing. OCR is out of scope.
 - **Password-protected files:** return a clear error suggesting a download. `pypdf[crypto]` is included so that PDFs which are encrypted but open without a password still work.
 - **Word:** body text and tables, with table cells separated by tabs. Headers, footers, comments, footnotes and images are left out, and the tool description says so. Old `.doc` files aren't supported.
-- **Choosing the converter:** senders often label files `application/octet-stream`, so we fall back to the file extension and check the file's opening bytes.
-- **Hostile files:** a crafted PDF or `.docx` can use huge amounts of time or memory. Conversion runs in a separate process with a time limit, and we check the uncompressed size of a `.docx` before parsing it.
+- **Tracked changes and form fields:** `python-docx`'s own text output silently leaves out inserted text and form fields, so we read the document's XML directly. Tracked changes read as if accepted.
+- **Choosing the converter:** senders often label files `application/octet-stream`, so we go by the file's content, not its label or extension.
+- **Hostile files:** a crafted PDF or `.docx` can use huge amounts of time or memory. Conversion runs in a separate process with a time limit, and we check the uncompressed size of a `.docx` before parsing it. Linux also gets a 1 GB memory limit, which macOS doesn't support.
 
 ## Path mapping
 
