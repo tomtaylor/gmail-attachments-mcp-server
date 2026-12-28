@@ -3,6 +3,7 @@ import stat
 
 import pytest
 
+from gmail_attachments_mcp_server.ids import InvalidId
 from gmail_attachments_mcp_server.storage import AttachmentStore, StorageError
 
 
@@ -31,13 +32,13 @@ def test_without_an_agent_dir_the_real_path_is_returned(host_dir):
 
 @pytest.mark.parametrize("message_id", ["", "..", "../x", "a/b", "/etc", "a\n", "a" * 200])
 def test_invalid_message_ids_are_refused(store, message_id):
-    with pytest.raises(StorageError, match="message ID"):
+    with pytest.raises(InvalidId, match="message ID"):
         store.save(message_id, "1", "a.txt", b"x")
 
 
 @pytest.mark.parametrize("part_id", ["..", "1/2", "x", "1.", "1\n"])
 def test_invalid_part_ids_are_refused(store, part_id):
-    with pytest.raises(StorageError, match="part ID"):
+    with pytest.raises(InvalidId, match="part ID"):
         store.save("18f2ab", part_id, "a.txt", b"x")
 
 

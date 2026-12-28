@@ -2,7 +2,6 @@
 
 import logging
 import os
-import re
 import secrets
 import unicodedata
 from collections.abc import Iterator
@@ -10,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
 from .errors import AgentError
+from .ids import check_message_id, check_part_id
 
 logger = logging.getLogger(__name__)
 
@@ -40,16 +40,6 @@ def _shorten(name: str) -> str:
 
 class StorageError(AgentError):
     """A failure to save. The message is safe to show to the agent."""
-
-
-def check_message_id(message_id: str) -> None:
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", message_id):
-        raise StorageError("Invalid message ID")
-
-
-def check_part_id(part_id: str) -> None:
-    if not re.fullmatch(r"([0-9]+(\.[0-9]+)*)?", part_id) or len(part_id) > 64:
-        raise StorageError("Invalid part ID")
 
 
 class AttachmentStore:
