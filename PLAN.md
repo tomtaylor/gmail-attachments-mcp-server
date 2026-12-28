@@ -176,7 +176,7 @@ If anything else turns out to be impractical to test first, I'll say so at the t
 
 ## Steps
 
-Steps 1 to 6 are done. Step 7 needs Google's official server connected to Claude Code. No attached emails (`message/rfc822`) turned up in the test mailbox, so those are still unchecked against real mail.
+Steps 1 to 6 are done. Step 7 works in Claude Code with both servers: search with Google's tools, then view and download with ours. Opening a file from inside a real sandbox is still to be checked. No attached emails (`message/rfc822`) turned up in the test mailbox, so those are still unchecked against real mail.
 
 1. **Prove the IDs match.** Set up OAuth, then fetch one message with the official server and the REST API and compare message and part IDs. Stop and rethink if they differ.
 2. **Project skeleton and `auth`.** Set up pytest first. Test: missing, expired and revoked tokens, file permissions, and refusing a config directory inside the download directory. Check it runs through `uvx --from .`.
