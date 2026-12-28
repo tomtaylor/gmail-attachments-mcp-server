@@ -113,7 +113,7 @@ claude mcp add gmail-attachments -- uvx gmail-attachments-mcp-server \
   --download-dir ~/sandbox/attachments --agent-dir /mnt/attachments
 ```
 
-These commands assume it's on PyPI. Until then, use `uvx --from /path/to/repo gmail-attachments-mcp-server` in place of `uvx gmail-attachments-mcp-server`.
+These commands assume it's on PyPI. Until then, use `uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-attachments-mcp-server` in place of `uvx gmail-attachments-mcp-server`.
 
 Transport is stdio only. In a sandboxed setup the server must run on the host, outside the sandbox, so that the agent can't read the token.
 

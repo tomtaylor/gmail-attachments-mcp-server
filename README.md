@@ -34,10 +34,10 @@ The project type decides how often you have to sign in:
 
 ### 2. Sign in
 
-The package isn't on PyPI yet, so these commands run it from a copy of this repository:
+The package isn't on PyPI yet, so these commands run it straight from GitHub:
 
 ```sh
-uvx --from /path/to/gmail-attachments-mcp-server gmail-attachments-mcp-server \
+uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-attachments-mcp-server \
   auth --client-secrets ~/Downloads/client_secret.json
 ```
 
@@ -49,9 +49,11 @@ For Claude Code:
 
 ```sh
 claude mcp add gmail-attachments -- \
-  uvx --from /path/to/gmail-attachments-mcp-server gmail-attachments-mcp-server \
+  uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-attachments-mcp-server \
   --download-dir ~/gmail-attachments
 ```
+
+uv keeps using the version it first downloaded. To update, run the command once with `uvx --refresh`, then restart your MCP client.
 
 ## Using it with a sandbox
 
@@ -60,7 +62,7 @@ If the agent runs in a sandbox, run this server outside it and share only the do
 ```sh
 docker run -v ~/sandbox/attachments:/mnt/attachments ...
 
-gmail-attachments-mcp-server \
+uvx --from git+https://github.com/tomtaylor/gmail-attachments-mcp-server gmail-attachments-mcp-server \
   --download-dir ~/sandbox/attachments \
   --agent-dir /mnt/attachments
 ```
@@ -96,5 +98,7 @@ To revoke access, remove the app from your [Google account connections](https://
 ```sh
 uv run pytest
 ```
+
+To run your local copy, use `uvx --from .` in place of the GitHub address.
 
 The tests need no network or credentials. See [PLAN.md](PLAN.md) for the design and the reasons behind it.
